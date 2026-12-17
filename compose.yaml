@@ -1,0 +1,19 @@
+# podman compose up   (or see scripts/db.sh for the database alone)
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    environment: {POSTGRES_USER: dabba, POSTGRES_PASSWORD: dabba, POSTGRES_DB: dabba}
+    ports: ["127.0.0.1:5544:5432"]
+    volumes: [dabba-pg:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "dabba"], interval: 3s, retries: 20}
+  api:
+    build: backend
+    environment: &env {DABBA_DATABASE_URL: "postgresql://dabba:dabba@db:5432/dabba", DABBA_ENV: dev}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {db: {condition: service_healthy}}
+  worker:
+    build: backend
+    command: ["python", "-m", "dabba.worker"]
+    environment: *env
+    depends_on: {db: {condition: service_healthy}}
+volumes: {dabba-pg: {}}
