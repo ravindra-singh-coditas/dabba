@@ -12,7 +12,8 @@ def today(t, day):
     live = sum(n for s, n in st.items() if s not in ("skipped", "cancelled", "held"))
     return {"date": day, "now": clock.now(), "meals": live, "by_status": st,
             "alerts": rows(t, "SELECT * FROM alerts WHERE status='open' ORDER BY act_by NULLS LAST, id"),
-            "cooks": rows(t, """SELECT c.id,c.kitchen,c.status,d."limit",d.reserved,d.standby,d.freed,coalesce(d.out,false) AS out,d.confirmed_at,d.ready_at
+            "cooks": rows(t, """SELECT c.id,c.kitchen,c.status,coalesce(d."limit",c.default_limit) AS "limit",coalesce(d.reserved,0) AS reserved,
+                coalesce(d.standby,c.default_standby) AS standby,coalesce(d.freed,0) AS freed,coalesce(d.out,false) AS out,d.confirmed_at,d.ready_at
                 FROM cooks c LEFT JOIN cook_days d ON d.cook_id=c.id AND d.date=%s ORDER BY c.kitchen""", day),
             "routes": rows(t, """SELECT r.id,u.name AS rider,r.last_seen_at,count(s.id) stops,count(s.done_at) done FROM routes r JOIN users u ON u.id=r.rider_id
                 LEFT JOIN stops s ON s.route_id=r.id WHERE r.date=%s GROUP BY r.id,u.name ORDER BY r.id""", day),

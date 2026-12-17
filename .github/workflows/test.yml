@@ -1,0 +1,22 @@
+name: Tests
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {part: [core day, money fairness, journeys browser, load]}
+    services:
+      db:
+        image: postgres:17-alpine
+        env: {POSTGRES_USER: dabba, POSTGRES_PASSWORD: dabba, POSTGRES_DB: dabba}
+        ports: ["5544:5432"]
+        options: --health-cmd "pg_isready -U dabba" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: python3 scripts/check_traceability.py
+      - run: cd backend && uv sync --frozen
+      - run: ./scripts/test.sh ${{ matrix.part }}

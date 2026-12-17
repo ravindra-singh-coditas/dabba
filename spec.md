@@ -95,6 +95,8 @@ For each affected meal, hardest diets first:
 3. Keep those close enough to meet the delivery window.
 4. Choose the nearest, then the best rated.
 
+Seats are matched across all affected meals together, so someone with many options never takes the only seat that suits someone else.
+
 Cooks who already dropped out that day are excluded. If nobody is left, the meal becomes `unfulfilled`, operations is alerted within a minute, and the customer is told.
 
 The customer pays the lower of the original and backup price. The backup cook earns their own price minus commission. Dabba covers any difference.
@@ -106,6 +108,7 @@ The customer pays the lower of the original and backup price. The backup cook ea
 - After the server confirms, the app shows "Received".
 - The server stores both the phone's time and its own. It corrects the phone's time using the last known clock difference and marks it as adjusted.
 - Missing signal never blocks the next drop.
+- If operations has marked a meal missing and a saved drop arrives later, the drop wins and the missing-meal entries are reversed.
 
 ### 4.6 Fault and compensation
 
@@ -125,8 +128,17 @@ A wrong dish is the kitchen's cost unless box scans show the rider swapped it. T
 ### 4.7 Free trial
 
 - One meal, once per person (Q9).
+- The customer confirms a payment method, but is not charged.
 - Refused if the phone number or payment method has been used for a trial.
 - Sent to operations for review if only the address matches, because flatmates are genuine customers.
+
+### 4.8 Ranking
+
+A cook's score starts half a star below the platform average and moves to their own average as ratings arrive. One perfect rating therefore cannot beat a long good record. Customers see the plain average. New cooks do not compete on score: they take turns in the places kept for them (Q15).
+
+### 4.9 Late payments
+
+If payment arrives after the 10-minute hold has expired, the booking is gone and the payment is refunded in full.
 
 ## 5. Money
 
@@ -174,21 +186,35 @@ JSON over HTTPS. Every write needs an `Idempotency-Key` header. Amounts are whol
 | Call | Role | Purpose |
 |---|---|---|
 | `POST /auth/otp`, `POST /auth/verify` | Anyone | Sign in by phone |
-| `PUT /households/{id}/members/{id}/diet` | Customer | Set allergies and Jain preference |
-| `GET /cooks?address_id=&household_id=` | Customer | Find eligible cooks |
+| `POST /household/members`, `POST /household/addresses` | Customer | Add a person or an address |
+| `PUT /household/members/{id}/diet` | Customer | Set allergies and Jain preference |
+| `GET /cooks?address_id=&member_ids=&start=` | Customer | Find eligible cooks |
 | `POST /subscriptions` | Customer | Reserve meals and start payment |
+| `GET /subscriptions/quote` | Customer | Price, credit and diet conflicts before paying |
 | `POST /subscriptions/{id}/changes` | Customer | Skip, pause or redirect |
+| `POST /subscriptions/{id}/cancel` | Customer | Cancel and refund |
+| `POST /trials` | Customer | Ask for the free trial |
 | `POST /meals/{id}/rating` | Customer | Rate a delivered meal |
 | `POST /meals/{id}/incidents` | Customer | Report late, wrong or missing |
+| `PUT /cooks/me/price`, `PUT /cooks/me/limits` | Cook | Set the price and the usual limit |
 | `PUT /cooks/me/menus/{week}` | Cook | Publish a menu |
 | `PUT /cooks/me/days/{date}` | Cook | Set the limit and standby |
 | `POST /cooks/me/days/{date}/confirm` | Cook | Confirm cooking today |
+| `POST /cooks/me/days/{date}/ready` | Cook | Food is ready for pickup |
 | `POST /cooks/me/days/{date}/cannot-cook` | Cook | Start the backup process |
+| `POST /incidents/{id}/dispute` | Cook | Dispute a charge |
 | `GET /riders/me/route?date=` | Rider | Download the route for offline use |
 | `POST /delivery-events:batch` | Rider | Send saved actions |
 | `POST /ops/meals/{id}/reassign` | Operations | Reassign; limits and diet still apply |
+| `GET /ops/today` | Operations | Live view and alerts |
+| `POST /ops/routes` | Operations | Give kitchens to a rider |
+| `POST /ops/meals/{id}/missing` | Operations | Record a meal that never arrived |
+| `POST /ops/cooks/{id}/review`, `/ops/trials/{id}/review`, `/ops/disputes/{id}/decide` | Operations | Decisions; reason required |
+| `PUT /ops/settings/{key}` | Operations | Change a setting; reason required |
 | `POST /ops/credits` | Operations | Give credit; reason required |
 | `POST /finance/periods/{month}/close` | Finance | Check and lock a month |
+| `GET /finance/periods/{month}`, `/export` | Finance | View or download a month |
+| `POST /finance/settlements` | Finance | Match the provider's report |
 | `POST /webhooks/payments` | Provider | Signed payment updates |
 
 ### Example: skip tomorrow
@@ -205,14 +231,15 @@ POST /subscriptions/sub_81/changes
 
 ```json
 POST /delivery-events:batch
-{ "events": [ { "event_id": "0b7e...", "type": "dropped", "meal_id": "meal_5521",
-  "place": "reception", "device_time": "2027-01-12T12:31:08+05:30" } ] }
+{ "events": [ { "event_id": "0b7e...", "type": "dropped", "stop_id": 5521,
+  "place": "reception", "recipient": "Leela", "box_codes": ["118"],
+  "device_time": "2027-01-12T12:31:08+05:30", "clock_offset_ms": -1200 } ] }
 
 200 OK
 { "results": [ { "event_id": "0b7e...", "status": "received" } ] }
 ```
 
-Each event succeeds or fails alone, so one bad record cannot block the rest.
+A drop covers every meal at that stop, and `missing_meal_ids` lists any not in the bag. Each event succeeds or fails alone, so one bad record cannot block the rest.
 
 ### Errors
 

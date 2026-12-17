@@ -215,11 +215,16 @@ def sub_create(t, u, a):
 @route("GET", "/subscriptions", C)
 def sub_list(t, u, a):
     h = u["household_id"]
-    ms = rows(t, """SELECT m.id,m.subscription_id,m.kind,m.date,m.status,m.price_paise,m.left_at,m.member_id,mb.name AS member,c.kitchen,d.name AS dish,ad.label AS address,
+    ms = rows(t, """SELECT m.id,m.subscription_id,m.kind,m.date,m.status,m.price_paise,m.left_at,m.member_id,m.cook_id,mb.name AS member,mb.diet_enc,c.kitchen,d.name AS dish,ad.label AS address,
         r.meal_id IS NOT NULL AS rated, i.credit_paise AS credited_paise FROM meals m JOIN members mb ON mb.id=m.member_id JOIN cooks c ON c.id=m.cook_id LEFT JOIN dishes d ON d.id=m.dish_id
         JOIN addresses ad ON ad.id=m.address_id LEFT JOIN ratings r ON r.meal_id=m.id LEFT JOIN incidents i ON i.meal_id=m.id
         WHERE m.household_id=%s AND m.status NOT IN ('cancelled','held') AND m.date>=%s ORDER BY m.date,m.id""", h, clock.today() - timedelta(days=7))
     days = {m["date"] for m in ms}
+    menu = cooks.dishes_for(t, {m["cook_id"] for m in ms}, days)
+    for m in ms:
+        diet = decrypt(m.pop("diet_enc"))
+        if not m["dish"] and m["status"] == "planned":  # the dish this person will get, if the menu is out
+            m["dish"] = (cooks.choose(menu.get((m["cook_id"], m["date"])), diet)[1] or {}).get("name")
     return {"subscriptions": rows(t, """SELECT s.id,s.status,s.start_date,s.end_date,s.price_paise,s.address_id,s.cook_id,s.member_ids,c.kitchen FROM subscriptions s JOIN cooks c ON c.id=s.cook_id
                 WHERE household_id=%s AND s.status IN ('active','pending_payment') ORDER BY s.id""", h),
             "meals": ms, "free_until": {str(d): subs.before_cutoff(t, d) for d in days}, "late_skips_left": subs.late_skips_left(t, h, clock.today())}

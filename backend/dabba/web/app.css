@@ -1,0 +1,14 @@
+:root{--bg:#E9EEF0;--paper:#FAFCFC;--ink:#1A2B34;--soft:#4A5D67;--line:#A9B7BE;--leaf:#256145;--haldi:#F8DE9A;--beet:#8C1F49;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 20px;background:var(--ink);color:#fff}#top b{font-size:21px;margin-right:auto}#top button{color:#fff;box-shadow:inset 0 0 0 1px #8FA0A9;background:none;min-height:40px;padding:6px 14px}
+main{max-width:640px;margin:auto;padding:20px 16px 80px}main.wide{max-width:1080px}h1{font-size:27px;line-height:1.2;margin:8px 0 14px}h2{font-size:20px;margin:32px 0 10px}p{margin:0 0 12px}
+section,.card{background:var(--paper);border-radius:12px;padding:16px;margin:0 0 14px}.card h3{margin:0 0 4px;font-size:18px}
+button{font:inherit;font-weight:600;min-height:46px;padding:10px 18px;border:0;border-radius:8px;background:var(--leaf);color:#fff;cursor:pointer}
+button.alt{background:none;color:var(--leaf);box-shadow:inset 0 0 0 2px var(--leaf)}button.warn{background:var(--beet)}button.big{width:100%;min-height:58px;font-size:19px;margin-bottom:10px}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #EBAE14;outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>.grow{flex:1 1 180px}
+label{display:block;margin:0 0 12px;font-weight:600}label.tick{display:inline-flex;gap:6px;align-items:center;font-weight:400;margin:0 14px 8px 0;min-height:32px}label.tick input{width:20px;height:20px}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;font:inherit;padding:10px 12px;margin-top:4px;border:1px solid #6F828C;border-radius:8px;background:#fff;color:var(--ink);min-height:46px}
+.soft{color:var(--soft)}.ok{color:var(--leaf);font-weight:600}.bad{color:var(--beet);font-weight:600}.wait{background:var(--haldi);padding:8px 12px;border-radius:8px;font-weight:600}.num{font-size:52px;font-weight:700;line-height:1.1}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}.scroll{overflow-x:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:8px;max-width:92vw;visibility:hidden}#toast.on{visibility:visible}#toast.bad{background:var(--beet);color:#fff}
+.done{opacity:.65}details summary{cursor:pointer;font-weight:600;min-height:32px}ul{margin:0;padding-left:20px}
